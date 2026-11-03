@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from kvmesh.cache import PrefixKey
 from kvmesh.models import Backend, CacheIdentity, Worker
 
 
@@ -31,7 +32,9 @@ class PrefixRouter:
     def route(
         self, identity: CacheIdentity, token_ids: tuple[int, ...]
     ) -> RouteDecision:
-        candidates: list[tuple[int, int, str, Worker, object]] = []
+        candidates: list[
+            tuple[int, int, str, Worker, PrefixKey | None]
+        ] = []
         for worker in self._workers:
             if not worker.healthy:
                 continue
@@ -44,8 +47,8 @@ class PrefixRouter:
         if not candidates:
             raise NoAvailableWorkerError("no healthy workers are available")
 
-        cached_tokens, _, _, worker, key = max(
-            candidates, key=lambda item: item[:3]
+        cached_tokens, _, _, worker, key = min(
+            candidates, key=lambda item: (-item[0], -item[1], item[2])
         )
         if key is not None:
             worker.cache.record_hit(key)

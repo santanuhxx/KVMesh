@@ -41,10 +41,15 @@ class CacheAndRoutingTests(unittest.TestCase):
     def test_router_uses_load_then_stable_id_for_ties(self) -> None:
         busy = Worker("node-a", Backend.SGLANG, WorkerCache(32), active_requests=3)
         idle = Worker("node-b", Backend.VLLM, WorkerCache(32), active_requests=1)
-        for worker in (busy, idle):
+        idle_tie = Worker(
+            "node-c", Backend.SGLANG, WorkerCache(32), active_requests=1
+        )
+        for worker in (busy, idle, idle_tie):
             worker.cache.put(self.identity, (1, 2))
 
-        result = PrefixRouter([busy, idle]).route(self.identity, (1, 2, 3))
+        result = PrefixRouter([busy, idle_tie, idle]).route(
+            self.identity, (1, 2, 3)
+        )
 
         self.assertEqual(result.worker_id, "node-b")
 
@@ -55,10 +60,13 @@ class CacheAndRoutingTests(unittest.TestCase):
         assert hot_key is not None
         cache.record_hit(hot_key)
         cache.put(self.identity, (1, 2, 3))
+        cold_key = cache.longest_cached_prefix(self.identity, (1, 2, 3))
+        assert cold_key is not None
 
         evicted = cache.put(self.identity, (4, 5, 6))
 
-        self.assertEqual(evicted, (hot_key,))
+        self.assertEqual(evicted, (cold_key,))
+        self.assertIsNotNone(cache.longest_cached_prefix(self.identity, (1, 2)))
         self.assertEqual(cache.used_tokens, 5)
 
     def test_identity_mismatch_does_not_match_cached_prefix(self) -> None:

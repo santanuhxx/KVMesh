@@ -22,7 +22,7 @@ def main() -> None:
 
     decision = PrefixRouter([sglang, vllm]).route(identity, (11, 12, 13, 14))
     print(
-        f"Routed to {decision.worker_id} ({decision.backend}); "
+        f"Routed to {decision.worker_id} ({decision.backend.value}); "
         f"reusing {decision.cached_tokens}/{decision.requested_tokens} tokens"
     )
 

@@ -1,8 +1,12 @@
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import Enum
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from kvmesh.cache import WorkerCache
 
 
-class Backend(StrEnum):
+class Backend(str, Enum):
     SGLANG = "sglang"
     VLLM = "vllm"
 
@@ -34,6 +38,3 @@ class Worker:
             raise ValueError("worker_id must be non-empty")
         if self.active_requests < 0:
             raise ValueError("active_requests cannot be negative")
-
-
-from kvmesh.cache import WorkerCache
